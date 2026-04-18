@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 48" fill="none">
+  <!-- Key shape -->
+  <rect x="4" y="4" width="40" height="40" rx="5" fill="#0d0d0d" stroke="#39ff14" stroke-width="1.5"/>
+  <rect x="8" y="8" width="32" height="28" rx="3" fill="#0a1a05" stroke="#1a8a00" stroke-width="0.5"/>
+  <!-- Key shadow bottom -->
+  <rect x="4" y="40" width="40" height="4" rx="3" fill="#010101"/>
+  <rect x="5" y="41" width="38" height="3" rx="2" fill="#1a8a00" opacity="0.6"/>
+  <!-- Ctrl text -->
+  <text x="24" y="27" font-family="'Courier New',Courier,monospace" font-size="10" font-weight="700" fill="#39ff14" text-anchor="middle" letter-spacing="0.5">Ctrl</text>
+  <!-- CTRL wordmark -->
+  <text x="60" y="31" font-family="'Courier New',Courier,monospace" font-size="20" font-weight="900" fill="#e8e8e8" letter-spacing="4">CTRL</text>
+</svg>

@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+<title>CTRL — Automação Inteligente</title>
+<meta name="description" content="CTRL — Agência de automação B2B. Eliminamos tarefas repetitivas, integramos sistemas e entregamos inteligência operacional para empresas brasileiras.">
+<meta property="og:title" content="CTRL — Automação Inteligente">
+<meta property="og:description" content="Eliminamos tarefas repetitivas e entregamos controle total da sua operação.">
+<meta property="og:image" content="assets/og-image.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CTRL — Automação Inteligente">
+<meta name="twitter:description" content="Eliminamos tarefas repetitivas e entregamos controle total da sua operação.">
+<meta name="twitter:image" content="assets/og-image.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<script>
+  tailwind.config = {
+    theme: {
+      screens: {
+        'xs': '360px',
+        'sm': '480px',
+        'md': '768px',
+        'lg': '1024px',
+        'xl': '1280px',
+        '2xl': '1536px',
+      },
+      extend: {
+        fontFamily: {
+          mono: ['"Share Tech Mono"', 'monospace'],
+          display: ['Orbitron', 'monospace'],
+          body: ['Rajdhani', 'sans-serif'],
+        },
+        colors: {
+          acid: '#39ff14',
+          ember: '#ff3c00',
+        },
+        animation: {
+          'blink': 'blink 1s step-end infinite',
+          'float': 'float 6s ease-in-out infinite',
+          'glow-pulse': 'glowPulse 2s ease-in-out infinite',
+        },
+        keyframes: {
+          scan: {
+            '0%': { top: '-2px' },
+            '100%': { top: '100vh' },
+          },
+          blink: {
+            '0%,100%': { opacity: '1' },
+            '50%': { opacity: '0' },
+          },
+          float: {
+            '0%,100%': { transform: 'translateY(0px)' },
+            '50%': { transform: 'translateY(-10px)' },
+          },
+          glowPulse: {
+            '0%,100%': { boxShadow: '0 0 15px rgba(57,255,20,0.5), 0 0 30px rgba(57,255,20,0.2)' },
+            '50%': { boxShadow: '0 0 30px rgba(57,255,20,0.9), 0 0 80px rgba(57,255,20,0.3)' },
+          },
+        },
+      }
+    }
+  }
+</script>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 16px; }
+
+  body {
+    background-color: #050505;
+    color: #e8e8e8;
+    overflow-x: hidden;
+    min-width: 320px;
+  }
+
+  /* ── Noise overlay ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 998;
+  }
+
+  /* ── Scanline ── */
+  #scanline {
+    position: fixed;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(transparent, rgba(57,255,20,0.07), transparent);
+    pointer-events: none;
+    z-index: 997;
+    animation: scan 6s linear infinite;
+  }
+
+  /* ── Custom cursor (desktop only) ── */
+  @media (pointer: fine) {
+    body { cursor: none; }
+    #cursor {
+      position: fixed;
+      width: 18px; height: 18px;
+      border: 1.5px solid #39ff14;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      mix-blend-mode: difference;
+      transition: transform 0.1s;
+    }
+    #cursor-dot {
+      position: fixed;
+      width: 4px; height: 4px;
+      background: #39ff14;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  }
+  @media (pointer: coarse) {
+    #cursor, #cursor-dot { display: none; }
+  }
+
+  /* ── Grid BG ── */
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(57,255,20,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(57,255,20,0.025) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  /* ── Glitch ── */
+  .glitch { position: relative; }
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0; left: 0; width: 100%;
+  }
+  .glitch::before {
+    color: #ff3c00;
+    animation: glitch1 4s infinite;
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+  }
+  .glitch::after {
+    color: #39ff14;
+    animation: glitch2 4s infinite;
+    clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+  }
+  @keyframes glitch1 {
+    0%,88%,100% { transform: translate(0); opacity: 0; }
+    90% { transform: translate(-3px, 1px); opacity: 0.7; }
+    93% { transform: translate(3px, -1px); opacity: 0.7; }
+    96% { transform: translate(-2px, 2px); opacity: 0.7; }
+  }
+  @keyframes glitch2 {
+    0%,88%,100% { transform: translate(0); opacity: 0; }
+    91% { transform: translate(3px, 1px); opacity: 0.5; }
+    94% { transform: translate(-3px, -1px); opacity: 0.5; }
+  }
+
+  /* ── Key 3D ── */
+  .key-3d {
+    box-shadow: 0 4px 0 #010101, 0 5px 0 #1a8a00;
+    transition: box-shadow 0.08s, transform 0.08s;
+  }
+  .key-3d.ctrl-key-main {
+    box-shadow: 0 4px 0 #010101, 0 5px 0 #1a8a00, 0 0 20px rgba(57,255,20,0.5);
+  }
+  .key-3d:active, .key-3d.pressed {
+    animation: none;
+    box-shadow: 0 1px 0 #010101;
+    transform: translateY(3px);
+  }
+
+  /* ── Terminal cursor ── */
+  .terminal-cursor::after {
+    content: '█';
+    animation: blink 1s step-end infinite;
+    color: #39ff14;
+  }
+
+  /* ── Scroll reveal ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── Hover underline ── */
+  .hover-line { position: relative; }
+  .hover-line::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0;
+    width: 0; height: 1px;
+    background: #39ff14;
+    transition: width 0.3s ease;
+  }
+  .hover-line:hover::after { width: 100%; }
+
+  /* ── Service card ── */
+  .svc-card {
+    background: #0d0d0d;
+    border: 1px solid #1a1a1a;
+    transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .svc-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #39ff14, #1a8a00);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+  .svc-card:hover {
+    border-color: #2a2a2a;
+    background: #111;
+    box-shadow: 0 0 30px rgba(57,255,20,0.05);
+  }
+  .svc-card:hover::before { transform: scaleX(1); }
+
+  /* ── Glow text ── */
+  .glow { text-shadow: 0 0 20px rgba(57,255,20,0.7), 0 0 60px rgba(57,255,20,0.25); }
+  .glow-sm { text-shadow: 0 0 10px rgba(57,255,20,0.6); }
+
+  /* ── SVG Icon wrapper ── */
+  @keyframes iconGlow {
+    0%   { filter: drop-shadow(0 0 4px rgba(57,255,20,0.6)); }
+    100% { filter: drop-shadow(0 0 12px rgba(57,255,20,1)) drop-shadow(0 0 24px rgba(57,255,20,0.4)); }
+  }
+  .neon-icon svg {
+    animation: iconGlow 2s ease-in-out infinite alternate;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: #050505; }
+  ::-webkit-scrollbar-thumb { background: #39ff14; }
+
+  /* ── Step active line ── */
+  .step-line {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, #39ff14 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .step-item:hover .step-line { opacity: 1; }
+
+  /* ── Responsive type scale ── */
+  .hero-title {
+    font-size: clamp(2.2rem, 10vw, 7rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .hero-subtitle {
+    font-size: clamp(1.5rem, 6vw, 4.5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .section-title-lg {
+    font-size: clamp(1.8rem, 6vw, 4.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .cta-title {
+    font-size: clamp(2rem, 9vw, 7rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  /* ── Mobile nav hamburger ── */
+  .hamburger span {
+    display: block;
+    width: 22px; height: 2px;
+    background: #39ff14;
+    transition: all 0.3s;
+    border-radius: 1px;
+  }
+  .hamburger.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .hamburger.open span:nth-child(2) { opacity: 0; }
+  .hamburger.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  #mobile-menu {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  #mobile-menu.open { max-height: 380px; }
+
+  /* ── Keyboard scale on mobile ── */
+  @media (max-width: 767px) {
+    .keyboard-wrap { transform: scale(0.85); transform-origin: center top; }
+  }
+  @media (max-width: 479px) {
+    .keyboard-wrap { transform: scale(0.72); transform-origin: center top; }
+  }
+  @media (max-width: 359px) {
+    .keyboard-wrap { transform: scale(0.62); transform-origin: center top; }
+  }
+
+  /* ── Focus visible ── */
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid #39ff14;
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body class="font-body">
+
+<!-- Cursor (desktop) -->
+<div id="cursor"></div>
+<div id="cursor-dot"></div>
+
+<!-- Scanline -->
+<div id="scanline"></div>
+
+<!-- ════════════════════════════════════════════════════════
+     NAV
+════════════════════════════════════════════════════════ -->
+<nav class="fixed top-0 left-0 right-0 z-50 border-b border-[#1a1a1a] bg-[#050505]/90 backdrop-blur-md">
+  <div class="max-w-7xl mx-auto px-4 xs:px-5 md:px-8 py-3.5 flex items-center justify-between gap-4">
+
+    <!-- Logo -->
+    <a href="/" aria-label="CTRL — Página inicial" class="flex items-center gap-2.5 shrink-0">
+      <button id="ctrl-key" type="button" aria-label="Tecla CTRL" class="key-3d ctrl-key-main inline-flex items-center justify-center w-8 h-8 xs:w-9 xs:h-9 border border-acid bg-[#0d0d0d] rounded font-display text-acid text-[10px] xs:text-xs font-bold cursor-pointer select-none animate-glow-pulse">
+        Ctrl
+      </button>
+      <span class="font-display text-white text-sm xs:text-base font-bold tracking-widest">CTRL</span>
+    </a>
+
+    <!-- Desktop nav links -->
+    <ul class="hidden md:flex items-center gap-6 lg:gap-8">
+      <li><a href="#servicos" class="font-mono text-[11px] text-[#777] hover:text-acid transition-colors tracking-widest uppercase hover-line">Serviços</a></li>
+      <li><a href="#cases" class="font-mono text-[11px] text-[#777] hover:text-acid transition-colors tracking-widest uppercase hover-line">Cases</a></li>
+      <li><a href="#como" class="font-mono text-[11px] text-[#777] hover:text-acid transition-colors tracking-widest uppercase hover-line">Como funciona</a></li>
+      <li><a href="#contato" class="font-mono text-[11px] text-[#777] hover:text-acid transition-colors tracking-widest uppercase hover-line">Contato</a></li>
+    </ul>
+
+    <!-- Desktop CTA -->
+    <a id="cta-nav-desktop" href="#" target="_blank" rel="noopener noreferrer" aria-label="Falar com especialista pelo WhatsApp" class="hidden md:inline-flex items-center font-mono text-[11px] font-bold tracking-widest uppercase bg-acid text-black px-4 lg:px-5 py-2.5 hover:opacity-80 transition-opacity shrink-0">
+      Falar com especialista
+    </a>
+
+    <!-- Mobile hamburger -->
+    <button class="hamburger md:hidden flex flex-col gap-[5px] p-1" id="ham-btn" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+
+  <!-- Mobile dropdown menu -->
+  <div id="mobile-menu" class="md:hidden border-t border-[#1a1a1a] bg-[#080808]">
+    <div class="flex flex-col px-5 py-4 gap-4">
+      <a href="#servicos" class="font-mono text-xs text-[#666] hover:text-acid tracking-widest uppercase transition-colors" onclick="closeMenu()">Serviços</a>
+      <a href="#cases" class="font-mono text-xs text-[#666] hover:text-acid tracking-widest uppercase transition-colors" onclick="closeMenu()">Cases</a>
+      <a href="#como" class="font-mono text-xs text-[#666] hover:text-acid tracking-widest uppercase transition-colors" onclick="closeMenu()">Como funciona</a>
+      <a href="#contato" class="font-mono text-xs text-[#666] hover:text-acid tracking-widest uppercase transition-colors" onclick="closeMenu()">Contato</a>
+      <a id="cta-nav-mobile" href="#" target="_blank" rel="noopener noreferrer" aria-label="Falar com especialista pelo WhatsApp" class="font-mono text-xs font-bold tracking-widest uppercase bg-acid text-black px-4 py-2.5 mt-1 block w-full" onclick="closeMenu()">
+        Falar com especialista
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════
+     HERO
+════════════════════════════════════════════════════════ -->
+<section class="min-h-[100dvh] flex flex-col md:grid md:grid-cols-2 items-center pt-20 xs:pt-22 md:pt-24 pb-12 md:pb-16 px-4 xs:px-5 md:px-8 max-w-7xl mx-auto gap-8 md:gap-12 grid-bg">
+
+  <div class="w-full mt-4 md:mt-0">
+    <!-- Tag -->
+    <div class="inline-flex items-center gap-2 border border-acid/30 px-3 py-1.5 mb-6 reveal">
+      <span class="w-1.5 h-1.5 bg-acid rounded-full animate-pulse"></span>
+      <span class="font-mono text-acid text-[10px] xs:text-xs tracking-widest uppercase">Sistema operacional</span>
+    </div>
+
+    <!-- Headline -->
+    <h1 class="font-display font-black leading-none tracking-tighter mb-5 reveal" style="transition-delay:0.1s">
+      <span class="block text-white hero-title">VOCÊ NO</span>
+      <span class="block hero-subtitle mt-1">
+        <span class="text-[#333]">[</span><span class="text-acid glow glitch" data-text="CTRL">CTRL</span><span class="text-[#333]">]</span><span class="text-white">OLE</span>
+      </span>
+    </h1>
+
+    <!-- Typewriter -->
+    <p id="typewriter" class="font-body text-base xs:text-lg text-[#777] leading-relaxed max-w-xs xs:max-w-sm md:max-w-md mb-8 reveal terminal-cursor" style="transition-delay:0.2s; min-height:3rem;"></p>
+
+    <!-- Buttons -->
+    <div class="flex flex-col xs:flex-row gap-3 reveal" style="transition-delay:0.3s">
+      <a id="cta-hero-main" href="#" target="_blank" rel="noopener noreferrer" aria-label="Automatizar agora — falar com a CTRL pelo WhatsApp" class="font-mono text-xs xs:text-sm font-bold uppercase tracking-widest bg-acid text-black px-6 xs:px-8 py-3.5 hover:bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_30px_rgba(57,255,20,0.4)] w-full xs:w-auto text-center">
+        Automatizar agora →
+      </a>
+      <a href="#cases" aria-label="Ver nossa seção de cases" class="font-mono text-xs uppercase tracking-widest border border-[#252525] text-[#777] px-6 xs:px-8 py-3.5 hover:border-acid hover:text-acid transition-all duration-200 w-full xs:w-auto text-center">
+        Ver cases
+      </a>
+    </div>
+
+    <!-- Status bar -->
+    <div class="mt-8 md:mt-10 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[9px] xs:text-[10px] text-[#383838] reveal" style="transition-delay:0.4s">
+      <span class="w-1.5 h-1.5 bg-acid rounded-full animate-pulse shrink-0"></span>
+      <span>SYS_STATUS: <span class="text-acid">ONLINE</span></span>
+      <span class="text-[#222]">|</span>
+      <span>UPTIME: 99.98%</span>
+      <span class="text-[#222]">|</span>
+      <span>PROCESSOS: <span class="text-acid" id="proc-count">247</span></span>
+    </div>
+  </div>
+
+  <!-- Keyboard Visual -->
+  <div class="w-full flex justify-center animate-float reveal" style="transition-delay:0.2s">
+    <div class="relative keyboard-wrap">
+      <!-- Glow aura -->
+      <div class="absolute inset-0 bg-acid/5 blur-3xl rounded-full scale-125 pointer-events-none"></div>
+
+      <div class="relative space-y-1.5 p-5 xs:p-6 border border-[#181818] bg-[#080808] rounded-xl w-72 xs:w-80">
+        <div class="font-mono text-[9px] text-[#2a2a2a] mb-3 tracking-widest">// CTRL_BOARD v2.4.1</div>
+
+        <!-- Row 1 -->
+        <div class="flex gap-1.5">
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[9px] text-[#383838]">ESC</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[9px] text-[#383838]">F1</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[9px] text-[#383838]">F2</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[9px] text-[#383838]">F3</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[9px] text-[#383838]">DEL</div>
+        </div>
+        <!-- Row 2 -->
+        <div class="flex gap-1.5">
+          <div class="key-3d w-10 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[9px] text-[#383838]">TAB</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#383838]">Q</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#383838]">W</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#383838]">E</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#2a2a2a]">R</div>
+        </div>
+        <!-- Row 3 -->
+        <div class="flex gap-1.5">
+          <div class="key-3d w-12 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[9px] text-[#383838]">CAPS</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#383838]">A</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#383838]">S</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#383838]">D</div>
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#2a2a2a]">F</div>
+        </div>
+        <!-- Row 4: CTRL -->
+        <div class="flex gap-1.5">
+          <button id="big-ctrl" type="button" aria-label="Tecla CTRL" class="key-3d ctrl-key-main w-20 h-10 border-2 border-acid bg-[#0a1a05] rounded flex items-center justify-center font-display text-acid text-sm font-bold cursor-pointer select-none animate-glow-pulse">
+            CTRL
+          </button>
+          <div class="key-3d flex-1 h-10 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#383838]">Z</div>
+          <div class="key-3d flex-1 h-10 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#383838]">X</div>
+          <div class="key-3d flex-1 h-10 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[10px] text-[#2a2a2a]">C</div>
+        </div>
+        <!-- Spacebar -->
+        <div class="flex gap-1.5">
+          <div class="key-3d flex-1 h-8 border border-[#1e1e1e] bg-[#0f0f0f] rounded flex items-center justify-center font-mono text-[8px] text-[#2a2a2a] tracking-widest">AUTOMATE</div>
+        </div>
+        <div class="font-mono text-[8px] text-acid/30 mt-2 tracking-widest text-center">[ PRESSIONE CTRL PARA INICIAR ]</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     STATS
+════════════════════════════════════════════════════════ -->
+<div class="border-t border-b border-[#1a1a1a] bg-[#0d0d0d]">
+  <div class="max-w-7xl mx-auto grid grid-cols-1 xs:grid-cols-3 divide-y xs:divide-y-0 xs:divide-x divide-[#1a1a1a]">
+    <div class="px-6 xs:px-8 py-8 xs:py-10 text-center reveal">
+      <div class="font-display text-4xl xs:text-5xl font-black text-acid glow counter mb-1" data-target="80" data-suffix="%">0%</div>
+      <div class="font-mono text-[10px] xs:text-xs text-[#444] tracking-widest uppercase mt-1">tarefas repetitivas eliminadas</div>
+    </div>
+    <div class="px-6 xs:px-8 py-8 xs:py-10 text-center reveal" style="transition-delay:0.1s">
+      <div class="font-display text-4xl xs:text-5xl font-black text-acid glow counter mb-1" data-target="3" data-suffix="×">0×</div>
+      <div class="font-mono text-[10px] xs:text-xs text-[#444] tracking-widest uppercase mt-1">mais velocidade operacional</div>
+    </div>
+    <div class="px-6 xs:px-8 py-8 xs:py-10 text-center reveal" style="transition-delay:0.2s">
+      <div class="font-display text-4xl xs:text-5xl font-black text-acid glow counter mb-1" data-target="0" data-suffix=" erros">— erros</div>
+      <div class="font-mono text-[10px] xs:text-xs text-[#444] tracking-widest uppercase mt-1">humanos em processos críticos</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     SERVICES
+════════════════════════════════════════════════════════ -->
+<section id="servicos" class="py-16 md:py-24 px-4 xs:px-5 md:px-8 max-w-7xl mx-auto">
+  <div class="reveal mb-10 md:mb-14">
+    <span class="font-mono text-[10px] xs:text-xs text-ember tracking-widest uppercase">// modules_available</span>
+    <h2 class="font-display font-black tracking-tight mt-3 mb-3 leading-none section-title-lg">
+      AUTOMAÇÃO<br><span class="text-acid glow-sm">DE PONTA</span><br>A PONTA
+    </h2>
+    <p class="font-body text-base xs:text-lg text-[#777] max-w-xl">Mapeamos, automatizamos e monitoramos. Do fluxo manual ao processo inteligente.</p>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[#1a1a1a] border border-[#1a1a1a]">
+
+    <!-- Card 1: Agentes de IA -->
+    <div class="svc-card p-6 xs:p-8 reveal">
+      <div class="font-mono text-[10px] text-[#333] mb-5 tracking-widest">MODULE_01</div>
+      <div class="neon-icon mb-5">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect x="6" y="10" width="28" height="20" rx="3" stroke="#39ff14" stroke-width="1.5"/>
+          <circle cx="14" cy="20" r="3" stroke="#39ff14" stroke-width="1.5"/>
+          <circle cx="26" cy="20" r="3" stroke="#39ff14" stroke-width="1.5"/>
+          <path d="M14 6v4M26 6v4M14 30v4M26 30v4" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M17 20h6" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="14" cy="20" r="1" fill="#39ff14"/>
+          <circle cx="26" cy="20" r="1" fill="#39ff14"/>
+        </svg>
+      </div>
+      <h3 class="font-display text-sm xs:text-base font-bold mb-2.5 tracking-wide">AGENTES DE IA</h3>
+      <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">Agentes inteligentes que executam tarefas complexas, respondem clientes e tomam decisões — 24/7.</p>
+    </div>
+
+    <!-- Card 2: Automação de Processos -->
+    <div class="svc-card p-6 xs:p-8 reveal" style="transition-delay:0.08s">
+      <div class="font-mono text-[10px] text-[#333] mb-5 tracking-widest">MODULE_02</div>
+      <div class="neon-icon mb-5">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M8 20a12 12 0 0 1 20.4-8.6" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M32 20a12 12 0 0 1-20.4 8.6" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M28 8l4 3.4-4 3.4" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 32l-4-3.4 4-3.4" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="20" cy="20" r="3.5" stroke="#39ff14" stroke-width="1.5"/>
+          <circle cx="20" cy="20" r="1" fill="#39ff14"/>
+        </svg>
+      </div>
+      <h3 class="font-display text-sm xs:text-base font-bold mb-2.5 tracking-wide">AUTOMAÇÃO<br>DE PROCESSOS</h3>
+      <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">RPA e integração entre sistemas. Conectamos ferramentas e eliminamos o trabalho manual.</p>
+    </div>
+
+    <!-- Card 3: Dashboards -->
+    <div class="svc-card p-6 xs:p-8 reveal" style="transition-delay:0.16s">
+      <div class="font-mono text-[10px] text-[#333] mb-5 tracking-widest">MODULE_03</div>
+      <div class="neon-icon mb-5">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect x="5" y="8" width="30" height="22" rx="2" stroke="#39ff14" stroke-width="1.5"/>
+          <path d="M5 14h30" stroke="#39ff14" stroke-width="1" opacity="0.4"/>
+          <path d="M12 26l4-6 4 3 4-8 4 5" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12" cy="26" r="1.5" fill="#39ff14"/>
+          <circle cx="20" cy="23" r="1.5" fill="#39ff14"/>
+          <circle cx="28" cy="21" r="1.5" fill="#39ff14"/>
+          <path d="M15 33h10" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M20 30v3" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 class="font-display text-sm xs:text-base font-bold mb-2.5 tracking-wide">DASHBOARDS<br>& BI</h3>
+      <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">Dados em tempo real. Decisões mais rápidas. Visibilidade total sobre sua operação.</p>
+    </div>
+
+    <!-- Card 4: Integrações -->
+    <div class="svc-card p-6 xs:p-8 reveal" style="transition-delay:0.08s">
+      <div class="font-mono text-[10px] text-[#333] mb-5 tracking-widest">MODULE_04</div>
+      <div class="neon-icon mb-5">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect x="5" y="15" width="10" height="10" rx="2" stroke="#39ff14" stroke-width="1.5"/>
+          <rect x="25" y="15" width="10" height="10" rx="2" stroke="#39ff14" stroke-width="1.5"/>
+          <rect x="15" y="7" width="10" height="9" rx="2" stroke="#39ff14" stroke-width="1.5"/>
+          <rect x="15" y="24" width="10" height="9" rx="2" stroke="#39ff14" stroke-width="1.5"/>
+          <path d="M15 20h-0.5M25 20h0.5M20 16v-0.5M20 24v0.5" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="20" cy="20" r="3" stroke="#39ff14" stroke-width="1.5"/>
+          <circle cx="20" cy="20" r="1" fill="#39ff14"/>
+        </svg>
+      </div>
+      <h3 class="font-display text-sm xs:text-base font-bold mb-2.5 tracking-wide">INTEGRAÇÕES</h3>
+      <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">APIs, webhooks, ERPs, CRMs. Seus sistemas conversando e parando de criar retrabalho.</p>
+    </div>
+
+    <!-- Card 5: Mapeamento -->
+    <div class="svc-card p-6 xs:p-8 reveal" style="transition-delay:0.16s">
+      <div class="font-mono text-[10px] text-[#333] mb-5 tracking-widest">MODULE_05</div>
+      <div class="neon-icon mb-5">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M8 34V12l8-6 8 6 8-6v22l-8 6-8-6-8 6z" stroke="#39ff14" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M16 6v22M24 12v22" stroke="#39ff14" stroke-width="1" stroke-dasharray="3 2" opacity="0.5"/>
+          <circle cx="20" cy="21" r="4" stroke="#39ff14" stroke-width="1.5"/>
+          <circle cx="20" cy="21" r="1.5" fill="#39ff14"/>
+        </svg>
+      </div>
+      <h3 class="font-display text-sm xs:text-base font-bold mb-2.5 tracking-wide">MAPEAMENTO<br>DE PROCESSOS</h3>
+      <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">Diagnosticamos sua operação, identificamos gargalos e entregamos plano com ROI concreto.</p>
+    </div>
+
+    <!-- Card 6: Consultoria -->
+    <div class="svc-card p-6 xs:p-8 reveal" style="transition-delay:0.24s">
+      <div class="font-mono text-[10px] text-[#333] mb-5 tracking-widest">MODULE_06</div>
+      <div class="neon-icon mb-5">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M20 6l2.5 7.5H30l-6.2 4.5 2.4 7.5L20 21l-6.2 4.5 2.4-7.5L10 13.5h7.5L20 6z" stroke="#39ff14" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M12 28c-2 1.5-4 4-4 6h24c0-2-2-4.5-4-6" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15 28.5q5 2.5 10 0" stroke="#39ff14" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+        </svg>
+      </div>
+      <h3 class="font-display text-sm xs:text-base font-bold mb-2.5 tracking-wide">CONSULTORIA<br>ESTRATÉGICA</h3>
+      <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">Entendemos seu negócio e recomendamos o que realmente vai mover o ponteiro.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     CASES
+════════════════════════════════════════════════════════ -->
+<section id="cases" class="py-16 md:py-24 px-4 xs:px-5 md:px-8 max-w-7xl mx-auto">
+  <div class="reveal mb-10 md:mb-14">
+    <span class="font-mono text-[10px] xs:text-xs text-ember tracking-widest uppercase">// cases_loaded</span>
+    <h2 class="font-display font-black tracking-tight mt-3 mb-3 leading-none section-title-lg">
+      RESULTADOS<br><span class="text-acid glow-sm">REAIS</span>
+    </h2>
+    <p class="font-body text-base xs:text-lg text-[#777] max-w-xl">Empresas que automatizaram com a CTRL e recuperaram o controle da operação.</p>
+  </div>
+
+  <div class="border border-dashed border-[#1e1e1e] bg-[#0d0d0d] p-10 md:p-20 flex flex-col items-center justify-center text-center gap-5 reveal">
+    <div class="font-mono text-[10px] text-acid/40 tracking-[0.3em] animate-blink">[ CARREGANDO CASES... ]</div>
+    <div class="font-display text-5xl md:text-6xl font-black tracking-tight leading-none text-[#1a1a1a]">EM BREVE</div>
+    <p class="font-mono text-[10px] text-[#2a2a2a] tracking-widest uppercase">cases em produção — resultados sendo documentados</p>
+    <a id="cta-cases" href="#" target="_blank" rel="noopener noreferrer" aria-label="Quero ser um case de sucesso da CTRL — falar pelo WhatsApp" class="mt-2 font-mono text-[10px] xs:text-xs tracking-widest uppercase border border-[#1e1e1e] text-[#333] px-6 py-3 hover:border-acid hover:text-acid transition-all duration-200">
+      Quero ser um case →
+    </a>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     HOW IT WORKS
+════════════════════════════════════════════════════════ -->
+<section id="como" class="py-16 md:py-24 px-4 xs:px-5 md:px-8 bg-[#0d0d0d] border-t border-b border-[#1a1a1a]">
+  <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-start">
+
+    <!-- Steps -->
+    <div>
+      <span class="font-mono text-[10px] xs:text-xs text-ember tracking-widest uppercase reveal">// execution_flow</span>
+      <h2 class="font-display font-black tracking-tight mt-4 mb-8 leading-none section-title-lg reveal">
+        DO DIAGNÓSTICO<br>AO <span class="text-acid glow-sm">CONTROLE</span>
+      </h2>
+
+      <div class="space-y-0 reveal">
+        <div class="step-item relative flex gap-5 xs:gap-6 py-5 border-b border-[#151515] pl-4">
+          <div class="step-line"></div>
+          <span class="font-mono text-acid text-[10px] xs:text-xs pt-0.5 tracking-widest w-7 shrink-0">01</span>
+          <div>
+            <h3 class="font-display text-sm xs:text-base font-bold mb-1.5 tracking-wide">DIAGNÓSTICO GRATUITO</h3>
+            <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">Mapeamos seus processos e identificamos onde a automação gera mais retorno.</p>
+          </div>
+        </div>
+        <div class="step-item relative flex gap-5 xs:gap-6 py-5 border-b border-[#151515] pl-4">
+          <div class="step-line"></div>
+          <span class="font-mono text-acid text-[10px] xs:text-xs pt-0.5 tracking-widest w-7 shrink-0">02</span>
+          <div>
+            <h3 class="font-display text-sm xs:text-base font-bold mb-1.5 tracking-wide">PROPOSTA COM ROI</h3>
+            <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">Escopo, prazo e retorno esperado. Sem surpresas.</p>
+          </div>
+        </div>
+        <div class="step-item relative flex gap-5 xs:gap-6 py-5 border-b border-[#151515] pl-4">
+          <div class="step-line"></div>
+          <span class="font-mono text-acid text-[10px] xs:text-xs pt-0.5 tracking-widest w-7 shrink-0">03</span>
+          <div>
+            <h3 class="font-display text-sm xs:text-base font-bold mb-1.5 tracking-wide">IMPLEMENTAÇÃO ÁGIL</h3>
+            <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">Entregamos em sprints. Você vê resultados nas primeiras semanas.</p>
+          </div>
+        </div>
+        <div class="step-item relative flex gap-5 xs:gap-6 py-5 pl-4">
+          <div class="step-line"></div>
+          <span class="font-mono text-acid text-[10px] xs:text-xs pt-0.5 tracking-widest w-7 shrink-0">04</span>
+          <div>
+            <h3 class="font-display text-sm xs:text-base font-bold mb-1.5 tracking-wide">MONITORIA & EVOLUÇÃO</h3>
+            <p class="font-body text-[#777] text-sm xs:text-base leading-relaxed">Medimos resultados e continuamos melhorando continuamente.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Terminal -->
+    <div class="reveal" style="transition-delay:0.2s">
+      <div class="border border-[#1a1a1a] bg-[#080808] rounded-lg overflow-hidden">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-[#1a1a1a]">
+          <div class="w-2.5 h-2.5 rounded-full bg-[#ff5f57]"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-[#febc2e]"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-[#28c840]"></div>
+          <span class="font-mono text-[10px] text-[#333] ml-2 tracking-widest">CTRL_TERMINAL v2.4</span>
+        </div>
+        <div class="p-4 xs:p-6 font-mono text-xs xs:text-sm leading-7 overflow-x-auto" id="terminal-output">
+          <div><span class="text-[#333]">$</span> <span class="text-acid">ctrl</span> <span class="text-white">scan --company "SuaEmpresa"</span></div>
+        </div>
+      </div>
+
+      <!-- Mini HUD -->
+      <div class="mt-3 xs:mt-4 grid grid-cols-3 gap-2">
+        <div class="border border-[#1a1a1a] bg-[#080808] p-3 text-center">
+          <div class="font-display text-acid text-lg xs:text-xl font-bold">14</div>
+          <div class="font-mono text-[8px] xs:text-[9px] text-[#383838] tracking-widest mt-0.5">PROCESSOS</div>
+        </div>
+        <div class="border border-[#1a1a1a] bg-[#080808] p-3 text-center">
+          <div class="font-display text-acid text-lg xs:text-xl font-bold">40h</div>
+          <div class="font-mono text-[8px] xs:text-[9px] text-[#383838] tracking-widest mt-0.5">ECON./SEM</div>
+        </div>
+        <div class="border border-[#1a1a1a] bg-[#080808] p-3 text-center">
+          <div class="font-display text-acid text-lg xs:text-xl font-bold">3×</div>
+          <div class="font-mono text-[8px] xs:text-[9px] text-[#383838] tracking-widest mt-0.5">VELOCIDADE</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     CTA
+════════════════════════════════════════════════════════ -->
+<section id="contato" class="py-20 xs:py-28 md:py-36 px-4 xs:px-5 md:px-8 text-center bg-[#050505] relative overflow-hidden">
+  <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+    <span class="font-display font-black text-[22vw] text-white/[0.018] leading-none tracking-tighter">CTRL</span>
+  </div>
+  <div class="absolute inset-0 grid-bg opacity-20 pointer-events-none"></div>
+
+  <div class="relative max-w-4xl mx-auto">
+    <span class="font-mono text-[10px] xs:text-xs text-ember tracking-widest uppercase reveal">// init_control</span>
+    <h2 class="font-display font-black tracking-tight mt-5 mb-4 leading-none cta-title reveal" style="transition-delay:0.1s">
+      PRONTO PARA<br>APERTAR O
+      <span class="text-acid glow block">CTRL?</span>
+    </h2>
+    <p class="font-body text-[#777] text-base xs:text-lg md:text-xl mb-8 xs:mb-10 reveal" style="transition-delay:0.2s">
+      Diagnóstico gratuito. Sem compromisso. Resultado garantido.
+    </p>
+    <div class="reveal" style="transition-delay:0.3s">
+      <a id="cta-main" href="#" target="_blank" rel="noopener noreferrer" aria-label="Quero meu diagnóstico gratuito — falar com a CTRL pelo WhatsApp" class="font-mono text-xs xs:text-sm font-bold uppercase tracking-widest bg-acid text-black px-8 xs:px-12 py-4 xs:py-5 hover:bg-white transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(57,255,20,0.5)] w-full xs:w-auto inline-block text-center">
+        Quero meu diagnóstico gratuito →
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════════════════ -->
+<footer class="border-t border-[#1a1a1a] px-4 xs:px-6 py-5 xs:py-6">
+  <div class="max-w-7xl mx-auto flex flex-col xs:flex-row items-center justify-between gap-3 xs:gap-4">
+    <p class="font-mono text-[9px] xs:text-[10px] text-[#333] tracking-widest text-center xs:text-left">© 2025 CTRL — AUTOMAÇÃO INTELIGENTE PARA EMPRESAS</p>
+    <div class="flex items-center gap-1.5 xs:gap-2">
+      <span class="font-mono text-[9px] xs:text-[10px] border border-acid/40 px-1.5 xs:px-2 py-0.5 rounded text-acid glow-sm">Ctrl</span>
+      <span class="font-mono text-xs text-acid/40">+</span>
+      <span class="font-mono text-[9px] xs:text-[10px] border border-acid/40 px-1.5 xs:px-2 py-0.5 rounded text-acid glow-sm">Z</span>
+      <span class="font-mono text-[9px] xs:text-[10px] text-acid/70 ml-1">nos seus problemas operacionais</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ════════════════════════════════════════════════════════
+     WHATSAPP FLOAT
+════════════════════════════════════════════════════════ -->
+<a id="whatsapp-float" href="#" target="_blank" rel="noopener noreferrer"
+   aria-label="Falar com a CTRL pelo WhatsApp"
+   class="fixed bottom-6 right-4 xs:right-6 z-50 flex items-center justify-center w-14 h-14 bg-[#25D366] rounded-full shadow-[0_4px_20px_rgba(37,211,102,0.45)] hover:scale-110 hover:shadow-[0_6px_32px_rgba(37,211,102,0.7)] transition-all duration-200">
+  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="white" aria-hidden="true">
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+  </svg>
+</a>
+
+<!-- ════════════════════════════════════════════════════════
+     SCRIPTS
+════════════════════════════════════════════════════════ -->
+<script>
+// ── CONFIG ──────────────────────────────────────────────
+const CONFIG = {
+  whatsapp: {
+    number: '5519981037736',
+    message: 'Olá, quero saber mais sobre a CTRL!'
+  },
+  company: {
+    name: 'CTRL',
+    email: ''
+  }
+};
+
+// ── WhatsApp ────────────────────────────────────────────
+(function initWhatsApp() {
+  const waUrl = `https://wa.me/${CONFIG.whatsapp.number}?text=${encodeURIComponent(CONFIG.whatsapp.message)}`;
+  ['cta-nav-desktop', 'cta-nav-mobile', 'cta-hero-main', 'cta-main', 'cta-cases', 'whatsapp-float'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.href = waUrl;
+  });
+})();
+
+// ── Navigation ──────────────────────────────────────────
+const hamBtn = document.getElementById('ham-btn');
+const mobileMenu = document.getElementById('mobile-menu');
+if (hamBtn && mobileMenu) {
+  hamBtn.addEventListener('click', () => {
+    hamBtn.classList.toggle('open');
+    mobileMenu.classList.toggle('open');
+  });
+}
+function closeMenu() {
+  if (hamBtn) hamBtn.classList.remove('open');
+  if (mobileMenu) mobileMenu.classList.remove('open');
+}
+
+// ── UI Effects ──────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const cursorDot = document.getElementById('cursor-dot');
+if (cursor && window.matchMedia('(pointer: fine)').matches) {
+  let mx = 0, my = 0, cx = 0, cy = 0;
+  const kb = document.querySelector('.keyboard-wrap');
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    if (cursorDot) { cursorDot.style.left = mx - 2 + 'px'; cursorDot.style.top = my - 2 + 'px'; }
+    if (kb) {
+      const x = (e.clientX / window.innerWidth - 0.5) * 8;
+      const y = (e.clientY / window.innerHeight - 0.5) * 8;
+      kb.style.transform = `rotateX(${-y * 0.3}deg) rotateY(${x * 0.3}deg)`;
+    }
+  });
+  (function animCursor() {
+    cx += (mx - cx) * 0.12; cy += (my - cy) * 0.12;
+    cursor.style.left = cx - 9 + 'px'; cursor.style.top = cy - 9 + 'px';
+    requestAnimationFrame(animCursor);
+  })();
+  document.querySelectorAll('button, a, .key-3d, .svc-card').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.style.transform = 'scale(2.2)');
+    el.addEventListener('mouseleave', () => cursor.style.transform = 'scale(1)');
+  });
+}
+
+function pressKey(el) {
+  if (!el) return;
+  el.classList.add('pressed');
+  setTimeout(() => el.classList.remove('pressed'), 180);
+}
+const bigCtrl = document.getElementById('big-ctrl');
+const navCtrl = document.getElementById('ctrl-key');
+if (bigCtrl) bigCtrl.addEventListener('click', () => { pressKey(bigCtrl); pressKey(navCtrl); });
+if (navCtrl) navCtrl.addEventListener('click', () => { pressKey(navCtrl); pressKey(bigCtrl); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Control') { pressKey(bigCtrl); pressKey(navCtrl); }
+});
+
+document.querySelectorAll('.svc-card').forEach(card => {
+  const icon = card.querySelector('.neon-icon svg');
+  card.addEventListener('mouseenter', () => {
+    if (icon) icon.style.filter = 'drop-shadow(0 0 16px rgba(57,255,20,1)) drop-shadow(0 0 40px rgba(57,255,20,0.5))';
+  });
+  card.addEventListener('mouseleave', () => {
+    if (icon) icon.style.filter = '';
+  });
+});
+
+// ── Animations ──────────────────────────────────────────
+const texts = [
+  'Automatizamos os processos repetitivos da sua empresa.',
+  'Sua equipe foca no que importa: crescer.',
+  'A máquina trabalha. Você decide.'
+];
+let tIdx = 0, cIdx = 0, deleting = false;
+const tw = document.getElementById('typewriter');
+function typeWriter() {
+  if (!tw) return;
+  const current = texts[tIdx];
+  if (!deleting) {
+    tw.textContent = current.slice(0, ++cIdx);
+    if (cIdx === current.length) { deleting = true; setTimeout(typeWriter, 2200); return; }
+    setTimeout(typeWriter, 45);
+  } else {
+    tw.textContent = current.slice(0, --cIdx);
+    if (cIdx === 0) { deleting = false; tIdx = (tIdx + 1) % texts.length; setTimeout(typeWriter, 350); return; }
+    setTimeout(typeWriter, 22);
+  }
+}
+typeWriter();
+
+let proc = 247;
+setInterval(() => {
+  proc += Math.floor(Math.random() * 3) - 1;
+  if (proc < 240) proc = 250;
+  const el = document.getElementById('proc-count');
+  if (el) el.textContent = proc;
+}, 2200);
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach(r => observer.observe(r));
+
+const counterObs = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const el = entry.target;
+    const target = parseInt(el.dataset.target);
+    const suffix = el.dataset.suffix;
+    const dur = 1600;
+    const start = Date.now();
+    counterObs.unobserve(el);
+    (function tick() {
+      const p = Math.min((Date.now() - start) / dur, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(ease * target) + suffix;
+      if (p < 1) requestAnimationFrame(tick);
+    })();
+  });
+}, { threshold: 0.5 });
+document.querySelectorAll('.counter').forEach(c => counterObs.observe(c));
+
+const termLines = [
+  { t: '', d: 350 },
+  { t: '<span style="color:#2a2a2a">Analisando processos<span style="color:#39ff14;animation:blink 1s step-end infinite">...</span></span>', d: 900, h: true },
+  { t: '', d: 250 },
+  { t: '<span style="color:#ff3c00">⚠</span> <span style="color:#ccc">14 tarefas repetitivas encontradas</span>', d: 200, h: true },
+  { t: '<span style="color:#ff3c00">⚠</span> <span style="color:#ccc">3 gargalos críticos mapeados</span>', d: 180, h: true },
+  { t: '<span style="color:#ff3c00">⚠</span> <span style="color:#ccc">40h/sem de retrabalho detectado</span>', d: 420, h: true },
+  { t: '', d: 180 },
+  { t: '<span style="color:#2a2a2a">$</span> <span style="color:#39ff14">ctrl</span> <span style="color:#fff">automate --apply</span>', d: 650 },
+  { t: '<span style="color:#2a2a2a">Implementando automações...</span>', d: 900, h: true },
+  { t: '', d: 180 },
+  { t: '<span style="color:#39ff14">✓</span> <span style="color:#ccc">Agente de triagem ativado</span>', d: 180, h: true },
+  { t: '<span style="color:#39ff14">✓</span> <span style="color:#ccc">Integração ERP → CRM concluída</span>', d: 180, h: true },
+  { t: '<span style="color:#39ff14">✓</span> <span style="color:#ccc">Dashboard em tempo real online</span>', d: 380, h: true },
+  { t: '', d: 180 },
+  { t: '<span style="color:#39ff14;font-weight:bold">→ +3h livres/dia por colaborador</span>', d: 0, h: true },
+];
+const termOutput = document.getElementById('terminal-output');
+let termDone = false;
+if (termOutput) {
+  new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting && !termDone) {
+      termDone = true;
+      let delay = 0;
+      termLines.forEach(line => {
+        delay += line.d;
+        setTimeout(() => {
+          const div = document.createElement('div');
+          if (line.h) div.innerHTML = line.t;
+          else if (!line.t) { div.innerHTML = '&nbsp;'; div.style.lineHeight = '0.4'; }
+          else div.textContent = line.t;
+          termOutput.appendChild(div);
+          termOutput.scrollTop = termOutput.scrollHeight;
+        }, delay);
+      });
+    }
+  }, { threshold: 0.3 }).observe(termOutput);
+}
+
+</script>
+</body>
+</html>
